@@ -12,7 +12,15 @@ sealed class Program
 {
     // 使用静态字典缓存已成功加载的库句柄，确保绝对只加载一次
     private static readonly Dictionary<string, IntPtr> LoadedLibraries = new();
-
+    private static readonly HashSet<Assembly> RegisteredAssemblies = new();
+    private static void RegisterResolverIfNeeded(Type typeInAssembly)
+    {
+        var assembly = typeInAssembly.Assembly;
+        if (RegisteredAssemblies.Add(assembly)) // 利用 HashSet 确保同一个程序集只注册一次
+        {
+            NativeLibrary.SetDllImportResolver(assembly, ResolveHikLibrary);
+        }
+    }
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
@@ -20,8 +28,10 @@ sealed class Program
     public static int Main(string[] args)
     {
         // 注册原生库解析器：运行时根据OS返回对应的库文件名
-        NativeLibrary.SetDllImportResolver(typeof(HikSdk).Assembly, ResolveHikLibrary);
-
+        RegisterResolverIfNeeded(typeof(HikSdk));
+        RegisterResolverIfNeeded(typeof(LibYuv));
+        RegisterResolverIfNeeded(typeof(PlayCtrl));
+        
         var app = BuildAvaloniaApp();
         return app.StartWithClassicDesktopLifetime(args);
     }
