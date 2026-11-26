@@ -20,7 +20,7 @@ public class TcpServerChatImpl : IChildCommunication
     private readonly string _key;
     private readonly ConcurrentDictionary<string, IChildCommunication> _dictionary;
     private byte _clientType;
-    private const int MaxPacket = 1024*500; //0.5M
+    private const int MaxPacket = 1024*1024*5; //5M
     private readonly CancellationTokenSource _clientCts;
     private bool _start;
     private Task? _readTask;
