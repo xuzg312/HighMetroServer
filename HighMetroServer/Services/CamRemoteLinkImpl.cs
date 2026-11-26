@@ -143,14 +143,14 @@ public class CamRemoteLinkImpl
                 wPicQuality = 0,
                 wPicSize = 0xff
             };
-            bufferPtr = Marshal.AllocHGlobal(PublicConst.MaxCapBufferSize);
+            bufferPtr = Marshal.AllocHGlobal(PublicConst.MaxCamBufferSize);
             uint actualSize = 0;
             var nativeRet = HikSdk.NET_DVR_CaptureJPEGPicture_NEW(
                 _userId,
                 1,
                 ref lpJpegPara,
                 bufferPtr,
-                PublicConst.MaxCapBufferSize,
+                PublicConst.MaxCamBufferSize,
                 ref actualSize);
             if (nativeRet < 0 || actualSize <= 0)
             {

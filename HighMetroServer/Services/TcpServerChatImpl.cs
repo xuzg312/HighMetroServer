@@ -128,14 +128,17 @@ public class TcpServerChatImpl : IChildCommunication
             return false;
         }
         var currTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        await _sendMessage.WaitAsync(_clientCts.Token);
+        bool acquired = false;
         try
         {
+            await _sendMessage.WaitAsync(_clientCts.Token);
+            acquired = true; 
             var ns = _client.GetStream();
             var offset = 0;
             var remaining = length;
             while (remaining > 0)
             {
+                _clientCts.Token.ThrowIfCancellationRequested();
                 var sendSize = Math.Min(MaxPacket, remaining);
                 // 使用Memory<T> 高性能异步写入
                 var mem = content.AsMemory(offset, sendSize);
@@ -144,9 +147,6 @@ public class TcpServerChatImpl : IChildCommunication
                 offset += sendSize;
                 remaining -= sendSize;
             }
-
-            // 分包写完强制冲刷缓冲区
-            await ns.FlushAsync(_clientCts.Token);
             return true;
         }
         catch (OperationCanceledException)
@@ -163,7 +163,10 @@ public class TcpServerChatImpl : IChildCommunication
         }
         finally
         {
-            _sendMessage.Release();
+            if (acquired)
+            {
+                _sendMessage.Release();
+            }
         }
     }
     #endregion
