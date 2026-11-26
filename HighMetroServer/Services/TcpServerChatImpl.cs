@@ -20,7 +20,7 @@ public class TcpServerChatImpl : IChildCommunication
     private readonly string _key;
     private readonly ConcurrentDictionary<string, IChildCommunication> _dictionary;
     private byte _clientType;
-    private const int MaxPacket = 1025*500; //0.5M
+    private const int MaxPacket = 1024*500; //0.5M
     private readonly CancellationTokenSource _clientCts;
     private bool _start;
     private Task? _readTask;
@@ -39,6 +39,7 @@ public class TcpServerChatImpl : IChildCommunication
         string key,CancellationToken serverToken,SemaphoreSlim semaphoreSlim)
     {
         _client = client;
+        _client.SendBufferSize = MaxPacket;
         _hostInfo = hostInfo;
         _iDataBufferPool = iDataBufferPool;
         _dictionary = dictionary;
@@ -225,7 +226,7 @@ public class TcpServerChatImpl : IChildCommunication
             //每包数据长度，超过最大，则丢弃这个包头，继续找下一个
             _receiveBuffer.Dequeue();
             _receiveBuffer.Dequeue();
-            return true;
+            return false;
         }
         var totalFrameLen = 2 + 1 + dataLen + 1; // 总帧长
         // 缓存不足一帧，等待下次数据
@@ -239,7 +240,7 @@ public class TcpServerChatImpl : IChildCommunication
             // 包尾不对，丢弃这个包，继续找下一个
             _receiveBuffer.Dequeue();
             _receiveBuffer.Dequeue();
-            return true;
+            return false;
         }
         // 4. 提取完整一帧
         var frame = new byte[totalFrameLen];
