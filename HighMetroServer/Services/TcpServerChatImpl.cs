@@ -20,7 +20,7 @@ public class TcpServerChatImpl : IChildCommunication
     private readonly string _key;
     private readonly ConcurrentDictionary<string, IChildCommunication> _dictionary;
     private byte _clientType;
-    private const int MaxPacket =5*1024*1024; 
+    private const int MaxPacket = 16 * 1024; 
     private readonly CancellationTokenSource _clientCts;
     private bool _start;
     private Task? _readTask;
@@ -40,7 +40,7 @@ public class TcpServerChatImpl : IChildCommunication
     {
         _client = client;
         _client.SendBufferSize = MaxPacket;
-        //_client.NoDelay = true;
+        _client.NoDelay = true;
         _hostInfo = hostInfo;
         _iDataBufferPool = iDataBufferPool;
         _dictionary = dictionary;
