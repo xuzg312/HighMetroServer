@@ -10,11 +10,11 @@ public static class PublicConst
     public const string PhotoCamera = "C";//摄像机；
     
     //Socket数据；
-    public const int SockDataMaxLength = 4096;
-    public const int PerSockDataMaxLength = 128;
-    public const int ClientMaxLength = 254;
-    public const int MaxCamBufferSize = 5 * 1024 * 1024;
-    public const int MaxLogLines = 100;
+    public const int SockDataMaxLength = 4096;//串口接收数据最大长度
+    public const int PerSockDataMaxLength = 128;//串口每帧数据最大长度；
+    public const int ClientMaxLength = 254;//TCP每次接收数据最大长度;
+    public const int MaxImgBufferSize = 2 * 1024 * 1024;//最大拍照文件
+    public const int MaxLogLines = 100;//主界面的日志框，显示最大行数;
     
     public const string DireDoor = "-";//不区分; 
 
