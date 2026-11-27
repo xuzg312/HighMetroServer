@@ -40,7 +40,7 @@ public class TcpServerChatImpl : IChildCommunication
     {
         _client = client;
         _client.SendBufferSize = MaxPacket;
-        _client.NoDelay = true;
+        //_client.NoDelay = true;
         _hostInfo = hostInfo;
         _iDataBufferPool = iDataBufferPool;
         _dictionary = dictionary;
