@@ -1,0 +1,55 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:HighMetroServer.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="HighMetroServer.Views.Controls.FfmpegPlayerView"
+        Width="800" SizeToContent="Height"
+        Title="视频播放"
+        WindowStartupLocation="CenterOwner"
+        x:DataType="vm:FfmpegPlayerViewModel">
+    <Grid >
+        <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="500"/>
+                <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" BorderBrush="Black" 
+                BorderThickness="1" 
+                CornerRadius="1"
+                Padding="10">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="15"
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding MessageText}" 
+                                   Foreground="ForestGreen" VerticalAlignment="Center" 
+                                   TextAlignment="Left" TextWrapping="NoWrap"/>
+                </StackPanel>
+        </Border>
+            <Image Grid.Row="1" Source="{Binding PreviewSource}"
+                   Stretch="Uniform"
+                   VerticalAlignment="Stretch"
+                   HorizontalAlignment="Stretch"
+                   x:Name="ImgVideo"/>    
+        <Border Grid.Row="2" BorderBrush="Black" 
+                BorderThickness="1" 
+                CornerRadius="1"
+                Padding="10">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="15"
+                            HorizontalAlignment="Center">
+                        <Button Content="▶ 从头播放" HorizontalContentAlignment="Center"
+                                Command="{Binding PlayCommand}"
+                                Width="120" Height="35"/>
+                        <Button Content="⏹ 停止" HorizontalContentAlignment="Center"
+                                Command="{Binding StopCommand}"
+                                Width="80" Height="35"/>
+                        <Button Content="退出" HorizontalContentAlignment="Center"
+                                Command="{Binding ExitCommand}"
+                                Width="80" Height="35"/>
+                </StackPanel>
+        </Border>
+    </Grid>
+</Window>

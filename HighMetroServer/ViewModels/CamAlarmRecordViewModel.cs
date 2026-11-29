@@ -61,6 +61,9 @@ public partial class CamAlarmRecordViewModel(IDbService dbService) : ObservableO
             MessageText = "请首先选择一条拍照记录！";
             return;
         }
+        //本地测试
+        //record.FilePath="/Users/xu_zg/Desktop/JetBrainsRider/HighMetroServer/HighMetroServer/bin/Debug/net10.0/osx-arm64/PhotoLog/11-28-53-024.mp4";
+        //record.Type = PublicConst.DoorStateCamera;
         var path = record.FilePath;
         if (string.IsNullOrWhiteSpace(path))
         {

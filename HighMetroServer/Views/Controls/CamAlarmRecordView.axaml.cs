@@ -50,7 +50,12 @@ public partial class CamAlarmRecordView : UserControl
             }
             else if (fileType.Equals(PublicConst.DoorStateCamera))
             {
-                var playVideoView = new PlayVideoView();
+                //海康摄像头+解码器，播放视频；
+                //var playVideoView = new PlayVideoView();
+                
+                //ffmpeg，播放视频
+                var playVideoView = new FfmpegPlayerView();
+                
                 playVideoView.LoadVideo(filePath);
                 var owner = this.FindAncestorOfType<Window>();
                 if (owner is null)
