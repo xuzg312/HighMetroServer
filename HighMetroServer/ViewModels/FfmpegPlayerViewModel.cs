@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -43,6 +44,8 @@ public partial class FfmpegPlayerViewModel : ObservableObject
     private byte[]? _backBuffer;
     private readonly SemaphoreSlim _playLock = new(1, 1);
     private readonly List<WriteableBitmap> _pendingDispose = [];
+    private int _ffmpegLinesize;
+
     public async Task LoadVideo(string filePath)
     {
         await Dispatcher.UIThread.InvokeAsync(() => { MessageText = "整理完毕，启动录像播放......";});
@@ -112,13 +115,11 @@ public partial class FfmpegPlayerViewModel : ObservableObject
     private async Task CaptureStopFrameAsync()
     {
         WriteableBitmap? bitmap = null;
-
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             var currentSource = PreviewSource;
             if (currentSource == null)
                 return;
-
             try
             {
                 var stopBitmap = new WriteableBitmap(
@@ -205,6 +206,18 @@ public partial class FfmpegPlayerViewModel : ObservableObject
         // 分配内存缓冲区
         int bufferSize = ffmpeg.av_image_get_buffer_size(AVPixelFormat.AV_PIX_FMT_BGRA, _width, _height, 1);
         _buffer = (byte*)ffmpeg.av_malloc((ulong)bufferSize);
+        
+        var dstData = new byte_ptrArray4();
+        var dstLinesize = new int_array4();
+        ffmpeg.av_image_fill_arrays(
+            ref dstData, 
+            ref dstLinesize, 
+            _buffer, 
+            AVPixelFormat.AV_PIX_FMT_BGRA, 
+            _width, 
+            _height, 
+            1);
+        _ffmpegLinesize = dstLinesize[0];
     }
     private unsafe void DecodeLoop(CancellationToken token)
     {
@@ -214,7 +227,7 @@ public partial class FfmpegPlayerViewModel : ObservableObject
         try
         {
             convertedFrame->data[0] = _buffer;
-            convertedFrame->linesize[0] = _width * 4; // BGRA 每像素 4 字节
+            convertedFrame->linesize[0] = _ffmpegLinesize; // BGRA 每像素 4 字节
             convertedFrame->format = (int)AVPixelFormat.AV_PIX_FMT_BGRA;
             convertedFrame->width = _width;
             convertedFrame->height = _height;
@@ -291,33 +304,48 @@ public partial class FfmpegPlayerViewModel : ObservableObject
                                 else
                                     _wbA = useSource;
                             }
+                            var targetBytesPerLine = _width * 4;
                             fixed (byte* destPtr = _backBuffer)
                             {
-                                Buffer.MemoryCopy(
-                                    convertedFrame->data[0], 
-                                    destPtr, 
-                                    _backBuffer.Length, 
-                                    _width * _height * 4);
+                                for (var y = 0; y < _height; y++)
+                                {
+                                    var srcRow = convertedFrame->data[0] + y * _ffmpegLinesize;
+                                    var dstRow = destPtr + y * targetBytesPerLine;
+                                    Buffer.MemoryCopy(srcRow, dstRow, targetBytesPerLine, targetBytesPerLine);
+                                }
                             }
-                            var capturedBackBuffer = _backBuffer;
+                            var frameBufferCopy = ArrayPool<byte>.Shared.Rent(_backBuffer.Length);
+                            Buffer.BlockCopy(_backBuffer, 0, frameBufferCopy, 0, _backBuffer.Length);
                             var capturedSource = useSource;
                             Dispatcher.UIThread.Post(() =>
                             {
-                                if (token.IsCancellationRequested || capturedBackBuffer == null)
-                                    return;
                                 try
                                 {
+                                    if (token.IsCancellationRequested)
+                                    {
+                                        return;
+                                    }
                                     using (var fb = capturedSource.Lock())
                                     {
-                                        Marshal.Copy(capturedBackBuffer, 0, fb.Address, capturedBackBuffer.Length);
+                                        for (var y = 0; y < _height; y++)
+                                        {
+                                            Marshal.Copy(frameBufferCopy, 
+                                                y * _width * 4, 
+                                                fb.Address + y * fb.RowBytes, 
+                                                _width * 4);
+                                        }
                                     }
                                     PreviewSource = capturedSource;
                                 }
                                 catch
                                 {
-                                    // 位图被销毁等异常，忽略，避免崩溃
+                                    //位图被销毁等异常，忽略，避免崩溃
                                 }
-                            }, DispatcherPriority.Render);
+                                finally
+                                {
+                                    ArrayPool<byte>.Shared.Return(frameBufferCopy);
+                                }
+                            }, DispatcherPriority.Render);                            
                             ffmpeg.av_frame_unref(frame);
                         }
                     }
@@ -334,7 +362,6 @@ public partial class FfmpegPlayerViewModel : ObservableObject
         }
         finally
         {
-            // 8. 释放资源
             ffmpeg.av_frame_free(&convertedFrame);
             ffmpeg.av_frame_free(&frame);
             ffmpeg.av_packet_free(&packet);
