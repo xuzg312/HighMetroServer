@@ -10,11 +10,11 @@ namespace HighMetroServer.Views.Controls;
 
 public partial class FfmpegPlayerView : Window,IRecipient<ClosePlayVideoViewMessage>
 {
-    private readonly FfmpegPlayerViewModel _ffmpegPlayerViewModel;
+    private readonly FFPlayPlayerViewNewModel _ffmpegPlayerViewModel;
     public FfmpegPlayerView()
     {
         InitializeComponent();
-        _ffmpegPlayerViewModel = new FfmpegPlayerViewModel();
+        _ffmpegPlayerViewModel = new FFPlayPlayerViewNewModel();
         DataContext = _ffmpegPlayerViewModel;
         WeakReferenceMessenger.Default.Register(this);
     }

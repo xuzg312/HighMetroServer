@@ -21,7 +21,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            LoadFFmpeg();
+            //LoadFFmpeg();
             var mainWindow = new MainWindow();
             mainWindow.DataContext = new MainViewModel(mainWindow);
             desktop.MainWindow = mainWindow;
