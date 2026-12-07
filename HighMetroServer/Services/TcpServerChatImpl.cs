@@ -308,7 +308,7 @@ public class TcpServerChatImpl : IChildCommunication
         {
             _client.Dispose();
         }
-        catch (Exception)
+        catch
         {
             //忽略；
         }
