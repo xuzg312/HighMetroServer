@@ -92,37 +92,105 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
     #region 接收客户端连接事件；
     private async Task AcceptClientLoopAsync(CancellationToken token)
     {
-        while (!token.IsCancellationRequested && _listener != null)
+        while (!token.IsCancellationRequested)
         {
+            var listener = _listener;
+            if (listener is null) 
+                break;
+            TcpClient tcpClient;
             try
             {
-                var tcpClient = await _listener.AcceptTcpClientAsync(token);
-                if (tcpClient.Client.RemoteEndPoint is not IPEndPoint endPoint)
-                {
-                    tcpClient.Dispose();
-                    continue;
-                }
-                var key = $"{endPoint.Address}:{endPoint.Port}:{hostInfo.Bh}";
-                IChildCommunication newChild = new TcpServerChatImpl(
-                    tcpClient, 
-                    hostInfo, 
-                    _iDataBufferPool!,
-                    _dictionary,
-                    key,
-                    token,
-                    _semaphoreSlim!);
-                _dictionary.TryRemove(key, out var oldChild);
-                _dictionary.TryAdd(key, newChild);
-                oldChild?.CloseClient();
-            }
-            catch (OperationCanceledException)
-            {
-                break;
+                tcpClient = await listener.AcceptTcpClientAsync(token);
             }
             catch (Exception ex)
             {
+                if (token.IsCancellationRequested)
+                    break;
                 var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 ParaSetupModules.RaiseAscDataProdEvent($"等待客户端连接异常：{ex.Message}【{currDateTime}】");
+                try
+                {
+                    await Task.Delay(100, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break; 
+                }
+                continue;
+            }
+            IPEndPoint? endPoint = null;
+            try
+            {
+                endPoint = tcpClient.Client.RemoteEndPoint as IPEndPoint;
+            }
+            catch
+            {
+                //忽略；
+            }
+            if (endPoint is null)
+            {
+                try
+                {
+                    tcpClient.Dispose();
+                } 
+                catch 
+                { 
+                    //忽略；
+                }
+                continue;
+            }
+            var key = $"{endPoint.Address}:{endPoint.Port}:{hostInfo.Bh}";
+            var pool = _iDataBufferPool;
+            var sem = _semaphoreSlim;
+            if (pool is null || sem is null)
+            {
+                try
+                {
+                    tcpClient.Dispose();
+                }
+                catch
+                {
+                    //忽略；
+                }
+                break;
+            }
+            IChildCommunication newChild;
+            try
+            {
+                newChild = new TcpServerChatImpl(
+                    tcpClient,
+                    hostInfo,
+                    pool,
+                    _dictionary,
+                    key,
+                    token,
+                    sem);
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    tcpClient.Dispose();
+                } 
+                catch 
+                { 
+                    //忽略；
+                }
+                var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                ParaSetupModules.RaiseAscDataProdEvent($"创建客户端会话失败：{ex.Message}【{currDateTime}】");
+                continue;
+            }
+            var oldChild = _dictionary.AddOrUpdate(key, newChild, (_, _) => newChild);
+            if (!ReferenceEquals(oldChild, newChild))
+            {
+                try
+                {
+                    oldChild.CloseClient();
+                }
+                catch
+                {
+                    //忽略；
+                }
             }
         }
     }
@@ -169,6 +237,8 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                 }
                 catch (Exception ex)
                 {
+                    if (token.IsCancellationRequested)
+                        break;
                     var currentTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                     ParaSetupModules.RaiseAscDataProdEvent($"解析客户端数据异常：{ex.Message}【{currentTime}】");
                 }
@@ -385,7 +455,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
         }
         _getBufferDataImplList.Clear();
-        _acceptLoopTask = null;
         try
         {
             await _readTask!;
@@ -394,6 +463,7 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         {
             //忽略；
         }
+        _readTask = null;
         try
         {
             await _acceptLoopTask!;
@@ -402,7 +472,7 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         {
             //忽略；
         }
-        _readTask = null;
+        _acceptLoopTask = null;
         try
         {
             _semaphoreSlim?.Dispose();

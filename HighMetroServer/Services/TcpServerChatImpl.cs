@@ -104,12 +104,10 @@ public class TcpServerChatImpl : IChildCommunication
                 _semaphoreSlim.Release();
                 ParaSetupModules.RaiseTcpClientConnEvent($"{_key}：收到客户端数据！【{currDateTime}】");
             }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
             catch (Exception ex)
             {
+                if (token.IsCancellationRequested)
+                    break;
                 var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 ParaSetupModules.RaiseAscDataProdEvent($"{_key}：异步接收异常 {ex.Message}，强制下线！【{currDateTime}】");                
                 break;
