@@ -842,4 +842,60 @@ public class DbService : IDbService
             return resultInfo;
         }
     }
+    public async Task<ResultInfo> SavePara(ParaBean paraBean)
+    {
+        var resultInfo = new ResultInfo();
+        try
+        {
+            await using var conn = new MySqlConnection(GetConnectionString());
+            await conn.OpenAsync();
+            var sql = "update t_para set videolength=@videolength;";
+            await using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@videolength", paraBean.VideoLength);
+            resultInfo.Tag = await cmd.ExecuteNonQueryAsync();
+            if (resultInfo.Tag == 1)
+            {
+                resultInfo.Code = PublicConst.FlagYes;
+            }
+            else
+            {
+                resultInfo.Code = PublicConst.FlagNo;
+                resultInfo.Message = "更新参数信息失败！";
+            }
+            return resultInfo;
+        }
+        catch (Exception ex)
+        {
+            resultInfo.Code = PublicConst.FlagNo;
+            resultInfo.Message = $"更新参数信息异常：{ex.Message}";
+            return resultInfo;
+        }
+    }
+    public async Task<ResultInfo> GetPara(ParaBean paraBean)
+    {
+        var resultInfo = new ResultInfo();
+        try
+        {
+            await using var conn = new MySqlConnection(GetConnectionString());
+            await conn.OpenAsync();
+            var sql = "select videolength from t_para;";
+            await using var cmd = new MySqlCommand(sql, conn);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                paraBean.VideoLength = Convert.ToInt32(reader["videolength"]);
+                resultInfo.Code = PublicConst.FlagYes;
+                return resultInfo;
+            }
+            resultInfo.Code = PublicConst.FlagNo;
+            resultInfo.Message = "参数记录无效！";
+            return resultInfo;
+        }
+        catch (Exception ex)
+        {
+            resultInfo.Code = PublicConst.FlagNo;
+            resultInfo.Message = "连接异常，请检查配置信息：" + ex.Message;
+            return resultInfo;
+        }
+    }
 }

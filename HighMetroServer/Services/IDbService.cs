@@ -26,4 +26,7 @@ public interface IDbService
     Task<ResultInfo> QueryCamAlarmCount(CameraBean cameraBean);
     Task<ResultInfo> AddHost(HostInfo hostInfo,DbSetting dbSetting);
     Task<ResultInfo> EditHost(HostInfo hostInfo,DbSetting dbSetting);
+    Task<ResultInfo> SavePara(ParaBean paraBean);
+    Task<ResultInfo> GetPara(ParaBean paraBean);
+
 }

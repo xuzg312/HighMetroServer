@@ -38,5 +38,8 @@
         <DataTemplate DataType="viewModels:ExitConfirmViewModel">
             <controls:ExitConfirmView /> <!-- 确保这里指向正确的 UserControl -->
         </DataTemplate>
+        <DataTemplate DataType="viewModels:DbParaSetupViewModel">
+            <controls:DbParaSetupView /> <!-- 确保这里指向正确的 UserControl -->
+        </DataTemplate>
     </Application.DataTemplates>
 </Application>

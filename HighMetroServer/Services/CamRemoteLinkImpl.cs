@@ -250,7 +250,7 @@ public class CamRemoteLinkImpl
                 if (startRet < 0)
                     return HikSdkGetLastError("NET_DVR_SaveRealData");
                 // 等待n秒
-                await Task.Delay(TimeSpan.FromSeconds(CamConst.PlayCamTime));
+                await Task.Delay(TimeSpan.FromSeconds(ParaSetupModules.ParaBean!.VideoLength));
                 return new LoadCamResult
                 {
                     Code = PublicConst.FlagYes,

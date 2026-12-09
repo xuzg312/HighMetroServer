@@ -14,6 +14,8 @@ public static class ParaSetupModules
     public static UserInfo? UserInfo{ get; set; }
     public static IDbService? DbService{ get; set; }
     public static PersonInfo? PersonInfo{ get; set; }
+    public static ParaBean? ParaBean{ get; set; }
+
     //展示ASC消息；
     private static EventHandler? _ascDataProdEvent;
     public static event EventHandler? AscDataProdEvent

@@ -251,25 +251,31 @@ public partial class MainViewModel : ViewModelBase
                     resultInfo = resultSerialCommInfo.ReturnInfo;
                     if (resultInfo.Code.Equals(PublicConst.FlagYes))
                     {
-                        Dispatcher.UIThread.Post(() =>
+                        var paraBean=new ParaBean();
+                        resultInfo = await _dbService.GetPara(paraBean);
+                        if (resultInfo.Code.Equals(PublicConst.FlagYes))
                         {
-                            if (ActivePopupVm is EditHostViewModel oldEditHostVm)
+                            Dispatcher.UIThread.Post(() =>
                             {
-                                oldEditHostVm.OnSuccess -= OnHostSuccess;
-                                oldEditHostVm.OnCancel -= ExitApplication;
-                            }
+                                if (ActivePopupVm is EditHostViewModel oldEditHostVm)
+                                {
+                                    oldEditHostVm.OnSuccess -= OnHostSuccess;
+                                    oldEditHostVm.OnCancel -= ExitApplication;
+                                }
 
-                            //所有参数都正常，打开主页面；
-                            ParaSetupModules.HostInfo = hostInfo;
-                            ParaSetupModules.CamInfo = hardInfo;
-                            ParaSetupModules.SerialCommList = resultSerialCommInfo.SerialCommList;
-                            ParaSetupModules.DbService = _dbService;
-                            MainPageVm = new MainPageViewModel();
-                            ActivePopupVm = null;
-                            ShowOverlay = false;
-                            IsMenuEnabled = true;
-                        });
-                        return;
+                                //所有参数都正常，打开主页面；
+                                ParaSetupModules.HostInfo = hostInfo;
+                                ParaSetupModules.CamInfo = hardInfo;
+                                ParaSetupModules.SerialCommList = resultSerialCommInfo.SerialCommList;
+                                ParaSetupModules.DbService = _dbService;
+                                ParaSetupModules.ParaBean = paraBean;
+                                MainPageVm = new MainPageViewModel();
+                                ActivePopupVm = null;
+                                ShowOverlay = false;
+                                IsMenuEnabled = true;
+                            });
+                            return;
+                        }
                     }
                 }
             }
@@ -361,6 +367,35 @@ public partial class MainViewModel : ViewModelBase
             if (ActivePopupVm is EditSerialConfigViewModel oldBoardVm)
             {
                 oldBoardVm.OnExit -= OnBoardCancel;
+            }
+            ActivePopupVm = null;
+            ShowOverlay = false;
+            IsMenuEnabled = true;
+        });
+    }
+    [RelayCommand]
+    private async Task Para()
+    {
+        //参数维护;
+        var vm = new DbParaSetupViewModel(_dbService, ParaSetupModules.ParaBean!);
+        vm.OnParaSuccess += OnParaSuccess;
+        vm.OnParaCancel += OnParaCancel;
+        IsMenuEnabled = false;
+        ActivePopupVm = vm;
+        ShowOverlay = true;
+    }
+    private void OnParaSuccess()
+    {
+        OnParaCancel();
+    }
+    private void OnParaCancel()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (ActivePopupVm is DbParaSetupViewModel oldParaVm)
+            {
+                oldParaVm.OnParaSuccess -= OnParaSuccess;
+                oldParaVm.OnParaCancel -= OnParaCancel;
             }
             ActivePopupVm = null;
             ShowOverlay = false;
