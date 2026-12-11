@@ -184,6 +184,11 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
         // 至少需要：包头2 + 长度1 + 包尾1 = 4字节
         if (_receiveBuffer.Count < 4)
             return false;
+        if (_receiveBuffer.Count > PublicConst.ClientMaxLength)
+        {
+            _receiveBuffer.Clear();
+            return false;
+        }
         var byteCopy = _receiveBuffer.ToArray();
         // 1. 查找包头
         var startPosition = 0;
@@ -211,7 +216,7 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
             //每包数据长度，超过最大，则丢弃这个包头，继续找下一个
             _receiveBuffer.Dequeue();
             _receiveBuffer.Dequeue();
-            return true;
+            return false;
         }
         var totalFrameLength = 2 + 1 + dataLen + 1; // 总帧长
         // 缓存不足一帧，等待下次数据
@@ -223,7 +228,7 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
         {
             _receiveBuffer.Dequeue();
             _receiveBuffer.Dequeue();
-            return true;
+            return false;
         }
         // 截取完整帧
         var frame = new byte[totalFrameLength];
@@ -235,7 +240,6 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
         if (_parseTotalCount == long.MaxValue)
             _parseTotalCount = 0;
         _parseTotalCount++;
-        
         if (_parseTotalBytes + totalFrameLength >= long.MaxValue)
             _parseTotalBytes = 0;
         _parseTotalBytes += totalFrameLength;

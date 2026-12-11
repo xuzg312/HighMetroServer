@@ -198,6 +198,11 @@ public class TcpServerChatImpl : IChildCommunication
         // 至少需要：包头2 + 长度1 + 包尾1 = 4字节
         if (_receiveBuffer.Count < 4)
             return false;
+        if (_receiveBuffer.Count > PublicConst.ClientMaxLength)
+        {
+            _receiveBuffer.Clear();
+            return false;
+        }
         var byteCopy = _receiveBuffer.ToArray();
         // 1. 查找包头
         var startPosition = 0;
