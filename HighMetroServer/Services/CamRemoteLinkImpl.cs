@@ -111,7 +111,14 @@ public class CamRemoteLinkImpl
         }
         var bufferPtr = IntPtr.Zero;
         var dateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        await _asyncLock.WaitAsync();
+        if (! await _asyncLock.WaitAsync(0))
+        {
+            return new LoadCamResult()
+            {
+                Code = PublicConst.FlagBusy,
+                Message = "摄像头正在交互，本次拍照被放弃！"
+            };
+        }
         try
         {
             if (_userId < 0)
@@ -193,7 +200,14 @@ public class CamRemoteLinkImpl
             };
         }
         var dateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        await _asyncLock.WaitAsync();
+        if (! await _asyncLock.WaitAsync(0))
+        {
+            return new LoadCamResult()
+            {
+                Code = PublicConst.FlagBusy,
+                Message = "摄像头正在交互，本次录像被放弃！"
+            };
+        }
         try
         {
             if (_userId < 0)
@@ -278,12 +292,6 @@ public class CamRemoteLinkImpl
         }
         finally
         {
-            if (_playHandle>=0)
-            {
-                HikSdk.NET_DVR_StopSaveRealData(_playHandle);
-                HikSdk.NET_DVR_StopRealPlay(_playHandle);
-                _playHandle = -1;
-            }
             _asyncLock.Release();
         }
     }

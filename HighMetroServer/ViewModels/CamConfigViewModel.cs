@@ -92,79 +92,101 @@ public partial class CamConfigViewModel : ObservableObject,
     private async Task ReplyCapture(CameraBean cameraBean)
     {
         var camRemoteLinkImpl =_camRemoteLinkImpl;
+        ResultInfo resultInfo;
         if (camRemoteLinkImpl.GetUserId()>=0)
         {
             //动作：拍照；
-            var value = await camRemoteLinkImpl.CaptureJpegPicture(cameraBean,SystemInfo.PhotoDir); 
-            if (value.Code.Equals(PublicConst.FlagYes))
+            var value = await camRemoteLinkImpl.CaptureJpegPicture(cameraBean,SystemInfo.PhotoDir);
+            switch (value.Code)
             {
-                cameraBean.Message = "拍照执行成功！";
-                Dispatcher.UIThread.Post(() => { MessageText = $"{cameraBean.Message}【{cameraBean.DateTime}】";});
-                var resultInfo = await ParaSetupModules.DbService!.AddAlarm(cameraBean);
-                if (!resultInfo.Code.Equals(PublicConst.FlagYes))
-                {
-                    ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
-                }
-            }
-            else
-            {
-                cameraBean.Message = value.Message;
-                ParaSetupModules.RaiseAscDataProdEvent($"{value.Message}【{cameraBean.DateTime}】");
-                var resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
-                if (!resultInfo.Code.Equals(PublicConst.FlagYes))
-                {
-                    ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
-                }
+                case PublicConst.FlagYes:
+                    cameraBean.Message = "拍照执行成功！";
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        MessageText = $"{cameraBean.Message}【{cameraBean.DateTime}】";
+                    });
+                    resultInfo = await ParaSetupModules.DbService!.AddAlarm(cameraBean);
+                    if (!resultInfo.Code.Equals(PublicConst.FlagYes))
+                    {
+                        ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
+                    }
+                    return;
+                case PublicConst.FlagBusy:
+                    cameraBean.Message = value.Message;
+                    ParaSetupModules.RaiseAscDataProdEvent($"{cameraBean.Message}【{cameraBean.DateTime}】");
+                    resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
+                    if (!resultInfo.Code.Equals(PublicConst.FlagYes))
+                    {
+                        ParaSetupModules.RaiseAscDataProdEvent(resultInfo.Message);
+                    }
+                    return;
+                default:
+                    cameraBean.Message = value.Message;
+                    ParaSetupModules.RaiseAscDataProdEvent($"{cameraBean.Message}【{cameraBean.DateTime}】");
+                    resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
+                    if (!resultInfo.Code.Equals(PublicConst.FlagYes))
+                    {
+                        ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
+                    }
+                    return;
             }
         }
-        else
+        cameraBean.Message = "触发拍照，但未连接摄像头！";
+        ParaSetupModules.RaiseAscDataProdEvent($"{cameraBean.Message}【{cameraBean.DateTime}】");
+        resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
+        if (!resultInfo.Code.Equals(PublicConst.FlagYes))
         {
-            cameraBean.Message = "触发拍照，但未连接摄像头！";
-            Dispatcher.UIThread.Post(() => { MessageText = $"{cameraBean.Message}【{cameraBean.DateTime}】";});
-            var resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
-            if (!resultInfo.Code.Equals(PublicConst.FlagYes))
-            {
-                ParaSetupModules.RaiseAscDataProdEvent(resultInfo.Message);
-            }
+            ParaSetupModules.RaiseAscDataProdEvent(resultInfo.Message);
         }
     }
     private async Task ReplyCamera(CameraBean cameraBean)
     {
         var camRemoteLinkImpl =_camRemoteLinkImpl;
+        ResultInfo resultInfo;
         if (camRemoteLinkImpl.GetUserId()>=0)
         {
             //动作：录像；
             var value = await camRemoteLinkImpl.PlayCam(cameraBean,SystemInfo.PhotoDir); 
-            if (value.Code.Equals(PublicConst.FlagYes))
+            switch (value.Code)
             {
-                cameraBean.Message = "录像执行成功！";
-                Dispatcher.UIThread.Post(() => { MessageText = $"{cameraBean.Message}【{cameraBean.DateTime}】";});
-                var resultInfo = await ParaSetupModules.DbService!.AddAlarm(cameraBean);
-                if (!resultInfo.Code.Equals(PublicConst.FlagYes))
-                {
-                    ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
-                }
-            }
-            else
-            {
-                cameraBean.Message = value.Message;
-                ParaSetupModules.RaiseAscDataProdEvent($"{value.Message}【{cameraBean.DateTime}】");
-                var resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
-                if (!resultInfo.Code.Equals(PublicConst.FlagYes))
-                {
-                    ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
-                }
+                case PublicConst.FlagYes:
+                    cameraBean.Message = "录像执行成功！";
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        MessageText = $"{cameraBean.Message}【{cameraBean.DateTime}】";
+                    });
+                    resultInfo = await ParaSetupModules.DbService!.AddAlarm(cameraBean);
+                    if (!resultInfo.Code.Equals(PublicConst.FlagYes))
+                    {
+                        ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
+                    }
+                    return;
+                case PublicConst.FlagBusy:
+                    cameraBean.Message = value.Message;
+                    ParaSetupModules.RaiseAscDataProdEvent($"{cameraBean.Message}【{cameraBean.DateTime}】");
+                    resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
+                    if (!resultInfo.Code.Equals(PublicConst.FlagYes))
+                    {
+                        ParaSetupModules.RaiseAscDataProdEvent(resultInfo.Message);
+                    }
+                    return;
+                default:
+                    cameraBean.Message = value.Message;
+                    ParaSetupModules.RaiseAscDataProdEvent($"{cameraBean.Message}【{cameraBean.DateTime}】");
+                    resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
+                    if (!resultInfo.Code.Equals(PublicConst.FlagYes))
+                    {
+                        ParaSetupModules.RaiseAscDataProdEvent($"{resultInfo.Message}【{cameraBean.DateTime}】");
+                    }
+                    return;
             }
         }
-        else
+        cameraBean.Message = "触发录像，但未连接摄像头！";
+        ParaSetupModules.RaiseAscDataProdEvent($"{cameraBean.Message}【{cameraBean.DateTime}】");
+        resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
+        if (!resultInfo.Code.Equals(PublicConst.FlagYes))
         {
-            cameraBean.Message = "触发录像，但未连接摄像头！";
-            Dispatcher.UIThread.Post(() => { MessageText = $"{cameraBean.Message}【{cameraBean.DateTime}】";});
-            var resultInfo = await ParaSetupModules.DbService!.AddError(cameraBean);
-            if (!resultInfo.Code.Equals(PublicConst.FlagYes))
-            {
-                ParaSetupModules.RaiseAscDataProdEvent(resultInfo.Message);
-            }
+            ParaSetupModules.RaiseAscDataProdEvent(resultInfo.Message);
         }
     }
     private async Task HeartLoop(CancellationToken token)

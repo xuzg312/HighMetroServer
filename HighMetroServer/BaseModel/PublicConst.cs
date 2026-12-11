@@ -5,6 +5,7 @@ public static class PublicConst
     //组激活定义；
     public const string FlagYes = "Y";
     public const string FlagNo = "N";
+    public const string FlagBusy = "B";
 
     public const string Mainboard = "M";//主板;
     public const string PhotoCamera = "C";//摄像机；
