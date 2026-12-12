@@ -190,6 +190,13 @@ public partial class SerialConfigViewModel : ObservableObject,IRecipient<AppClea
                         {
                             //动作:录像;
                             //转发到TcpClient;
+                            //7，8位换成录像时间；
+                            iPosition = 7;
+                            var publicUntil = new PublicUntil();
+                            publicUntil.GetUShort(
+                                ParaSetupModules.ParaBean!.VideoLength, 
+                                socketDataBlock.Content, 
+                                iPosition);
                             SendMessage(socketDataBlock);
                             cameraBean.Type = PublicConst.DoorStateCamera;
                             _= ReplyCameraInfo(socketDataBlock, cameraBean);
