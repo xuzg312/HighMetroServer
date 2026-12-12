@@ -111,7 +111,7 @@ public class CamRemoteLinkImpl
         }
         var bufferPtr = IntPtr.Zero;
         var dateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        if (! await _asyncLock.WaitAsync(0))
+        if (! await _asyncLock.WaitAsync(5000))
         {
             return new LoadCamResult()
             {
@@ -200,7 +200,7 @@ public class CamRemoteLinkImpl
             };
         }
         var dateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        if (! await _asyncLock.WaitAsync(0))
+        if (! await _asyncLock.WaitAsync(5000))
         {
             return new LoadCamResult()
             {
