@@ -86,7 +86,7 @@ public partial class HostConfigViewModel : ObservableObject,
                     continue;
                 if (_start)
                 {
-                    _tcpServer!.CheckHeart(token);
+                    _tcpServer!.CheckHeart();
                 }
             }
             catch (OperationCanceledException)

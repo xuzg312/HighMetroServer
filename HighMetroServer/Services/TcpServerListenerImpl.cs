@@ -242,13 +242,11 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         }
     }
     #endregion
-    public void CheckHeart(CancellationToken token)
+    public void CheckHeart()
     {
         var snapshotList = _dictionary.Values.ToList();
         foreach(var child in snapshotList)
         {
-            if (token.IsCancellationRequested)
-                break;
             try
             {
                 if ((DateTime.Now - child.GetHeartTime()).TotalMinutes > PublicConst.HeartTcpInter)
@@ -256,10 +254,8 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
             catch(Exception ex)
             {
-                if (token.IsCancellationRequested)
-                    break;
                 var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                ParaSetupModules.RaiseAscDataProdEvent($"检测客户单心跳异常：{ex.Message}【{currDateTime}】");
+                ParaSetupModules.RaiseAscDataProdEvent($"检测客户端心跳异常：{ex.Message}【{currDateTime}】");
             }
         }
     }
