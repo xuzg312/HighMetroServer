@@ -161,7 +161,7 @@ public partial class HostConfigViewModel : ObservableObject,
         await Task.Delay(1000).ConfigureAwait(false); 
         await Open();
     }
-    private async Task SendMessage(SocketDataBlock socketDataBlock)
+    private async Task SendCommDataMessage(SocketDataBlock socketDataBlock)
     {
         //收到串口数据，
         if (!_buildServer || !_start)
@@ -372,7 +372,7 @@ public partial class HostConfigViewModel : ObservableObject,
     }
     public void Receive(TcpMessage message)
     {
-        _ = SendMessage(message.SocketDataBlock);
+        _ = SendCommDataMessage(message.SocketDataBlock);
     }
     public void Receive(AppCleanupMessage message)
     {

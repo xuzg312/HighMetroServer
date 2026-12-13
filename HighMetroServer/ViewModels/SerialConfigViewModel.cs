@@ -160,7 +160,7 @@ public partial class SerialConfigViewModel : ObservableObject,IRecipient<AppClea
                     if (socketDataBlock.Length >= 62)
                     {
                         //转发到TcpClient;
-                        SendMessage(socketDataBlock);
+                        SendCommDataMessage(socketDataBlock);
                         //保存心跳;
                         _= ReplyHeartInfo(socketDataBlock);
                         valid = true;
@@ -181,7 +181,7 @@ public partial class SerialConfigViewModel : ObservableObject,IRecipient<AppClea
                         {
                             //动作:拍照；
                             //转发到TcpClient;
-                            SendMessage(socketDataBlock);
+                            SendCommDataMessage(socketDataBlock);
                             cameraBean.Type = PublicConst.DoorStateCapture;
                             _= ReplyCaptureInfo(socketDataBlock, cameraBean);
                             valid = true;
@@ -197,7 +197,7 @@ public partial class SerialConfigViewModel : ObservableObject,IRecipient<AppClea
                                 ParaSetupModules.ParaBean!.VideoLength, 
                                 socketDataBlock.Content, 
                                 iPosition);
-                            SendMessage(socketDataBlock);
+                            SendCommDataMessage(socketDataBlock);
                             cameraBean.Type = PublicConst.DoorStateCamera;
                             _= ReplyCameraInfo(socketDataBlock, cameraBean);
                             valid = true;
@@ -224,7 +224,7 @@ public partial class SerialConfigViewModel : ObservableObject,IRecipient<AppClea
         }
     }
     //发送到client
-    private void SendMessage(SocketDataBlock socketDataBlock)
+    private void SendCommDataMessage(SocketDataBlock socketDataBlock)
     {
         //发送消息;
         WeakReferenceMessenger.Default.Send(new TcpMessage(socketDataBlock));
