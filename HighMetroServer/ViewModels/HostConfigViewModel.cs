@@ -86,7 +86,7 @@ public partial class HostConfigViewModel : ObservableObject,
                     continue;
                 if (_start)
                 {
-                    _tcpServer!.CheckHeart();
+                    _tcpServer!.CheckHeart(token);
                 }
             }
             catch (OperationCanceledException)
@@ -163,6 +163,7 @@ public partial class HostConfigViewModel : ObservableObject,
     }
     private async Task SendMessage(SocketDataBlock socketDataBlock)
     {
+        //收到串口数据，
         if (!_buildServer || !_start)
         {
             var currDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -172,15 +173,14 @@ public partial class HostConfigViewModel : ObservableObject,
         await Task.Delay(10).ConfigureAwait(false); 
         try
         {
-            var tcpServer = _tcpServer;
-            tcpServer!.SendMessage(socketDataBlock);
+            _tcpServer!.SendCommDataMessage(socketDataBlock);
         }
         catch (Exception ex)
         {
-            Dispatcher.UIThread.Post(() =>
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 var currDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                MessageText = $"发送消息失败：{ex.Message}，【{currDate}】";
+                MessageText = $"转发串口消息失败：{ex.Message}，【{currDate}】";
             });
         }
     }
@@ -271,7 +271,7 @@ public partial class HostConfigViewModel : ObservableObject,
                     var iPosition = 7;
                     socketDataBlock.Content![iPosition] = (byte)(onLine ? 0XCE : 0XDE);
                     //发送摄像机状态到客户端；
-                    _tcpServer!.IdentifyInfo(socketDataBlock, tcpDataBean);
+                    _tcpServer!.IdentifyCarmStateInfo(socketDataBlock, tcpDataBean);
                     ParaSetupModules.RaiseTcpClientConnEvent($"发送摄像机连接状态到客户端！【{currentTime}】");
                     break;
                 case PublicConst.IdentifyPhoto:

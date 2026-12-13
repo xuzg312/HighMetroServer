@@ -20,7 +20,7 @@ public class TcpServerChatImpl : IChildCommunication
     private readonly string _key;
     private readonly ConcurrentDictionary<string, IChildCommunication> _dictionary;
     private byte _clientType;
-    private const int MaxPacket = 16 * 1024; 
+    private const int MaxPacket = 128; 
     private readonly CancellationTokenSource _clientCts;
     private bool _start;
     private Task? _readTask;
@@ -64,10 +64,6 @@ public class TcpServerChatImpl : IChildCommunication
         try
         {
             await HandleClientAsync(token);
-        }
-        catch (OperationCanceledException)
-        {
-            //忽略；
         }
         catch (Exception ex)
         {
@@ -148,12 +144,6 @@ public class TcpServerChatImpl : IChildCommunication
                 remaining -= sendSize;
             }
             return true;
-        }
-        catch (OperationCanceledException)
-        {
-            CloseClient();
-            ParaSetupModules.RaiseTcpClientConnEvent($"{_key}：发送消息会话取消！【{currTime}】");
-            return false;
         }
         catch (Exception ex)
         {

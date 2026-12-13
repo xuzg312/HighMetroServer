@@ -75,10 +75,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         {
             await AcceptClientLoopAsync(token);
         }
-        catch (OperationCanceledException)
-        {
-            //忽略；
-        }
         catch (Exception ex)
         {
             var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -201,10 +197,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         {
             await ParseData(token);
         }
-        catch (OperationCanceledException)
-        {
-            //忽略；
-        }
         catch (Exception ex)
         {
             var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -221,6 +213,8 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             var parseCount = 0;
             foreach (var child in childList)
             {
+                if (token.IsCancellationRequested)
+                    break;
                 try
                 {
                     if (!child.IsStart())
@@ -230,10 +224,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                     {
                         parseCount++;
                     }
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
                 }
                 catch (Exception ex)
                 {
@@ -252,11 +242,13 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         }
     }
     #endregion
-    public void CheckHeart()
+    public void CheckHeart(CancellationToken token)
     {
         var snapshotList = _dictionary.Values.ToList();
         foreach(var child in snapshotList)
         {
+            if (token.IsCancellationRequested)
+                break;
             try
             {
                 if ((DateTime.Now - child.GetHeartTime()).TotalMinutes > PublicConst.HeartTcpInter)
@@ -264,17 +256,19 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
             catch(Exception ex)
             {
+                if (token.IsCancellationRequested)
+                    break;
                 var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 ParaSetupModules.RaiseAscDataProdEvent($"检测客户单心跳异常：{ex.Message}【{currDateTime}】");
             }
         }
     }
-    public void SendMessage(SocketDataBlock socketDataBlock)
+    public void SendCommDataMessage(SocketDataBlock socketDataBlock)
     {
         if (!_start)
             return;
         var snapshotList = _dictionary.Values.ToList();
-        foreach(var child in snapshotList)
+        foreach (var child in snapshotList)
         {
             try
             {
@@ -289,14 +283,14 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             {
                 break;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                ParaSetupModules.RaiseAscDataProdEvent($"广播发送异常：{ex.Message}【{currDateTime}】");
+                ParaSetupModules.RaiseAscDataProdEvent($"发送串口数据异常：{ex.Message}【{currDateTime}】");
             }
         }
     }
-    public void IdentifyInfo(SocketDataBlock socketDataBlock, TcpDataBean tcpDataBean)
+    public void IdentifyCarmStateInfo(SocketDataBlock socketDataBlock, TcpDataBean tcpDataBean)
     {
         if (!_start)
             return;
@@ -310,13 +304,13 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         try
         {
             var exist = _dictionary.TryGetValue(key, out var comm);
-            if (!exist || comm == null)
+            if (!exist || comm == null || !comm.IsStart())
                 return;
             var hostBh = comm.GetHostBh();
             if (hostBh == tcpDataBean.HostBh)
             {
                 comm.SetClientType((byte)tcpDataBean.Type);
-                SendMessage(socketDataBlock);
+                comm.SendMessage(socketDataBlock.Content!, socketDataBlock.Length);
             }
             else
             {
@@ -326,7 +320,7 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         }
         catch (Exception ex)
         {
-            ParaSetupModules.RaiseAscDataProdEvent($"发送通知异常：{ex.Message}【{currDateTime}】");
+            ParaSetupModules.RaiseAscDataProdEvent($"发送摄像头状态异常：{ex.Message}【{currDateTime}】");
         }
     }
     public void SendPhotoFile(SocketDataBlock socketDataBlock,TcpDataBean tcpDataBean, byte[] fileData)
