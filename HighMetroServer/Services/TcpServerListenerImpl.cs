@@ -52,9 +52,9 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                     _getBufferDataImplList.Add(new GetBufferDataImpl(_iDataBufferPool, PublicConst.TcpMessage));
                 }
                 // 后台循环接受客户端
-                _acceptLoopTask = Task.Run(() => AcceptClientLoop(_ctsServer.Token), _ctsServer.Token);
+                _acceptLoopTask = AcceptClientLoop(_ctsServer.Token);
                 //启动1个线程，进行数据包的拆分或合并；
-                _readTask = Task.Run(() => ParseClientDataLoop(_ctsServer.Token), _ctsServer.Token);
+                _readTask = ParseClientDataLoop(_ctsServer.Token);
                 _start = true;
                 return true;
             }
@@ -108,9 +108,10 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                 {
                     await Task.Delay(100, token);
                 }
-                catch (OperationCanceledException)
+                catch
                 {
-                    break; 
+                    if (token.IsCancellationRequested)
+                        break; 
                 }
                 continue;
             }
@@ -121,6 +122,8 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
             catch
             {
+                if (token.IsCancellationRequested)
+                    break; 
                 //忽略；
             }
             if (endPoint is null)
@@ -374,7 +377,7 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
     private void AsyncCloseServer()
     {
         _start = false;
-        _= OnCloseServer();
+        OnCloseServer();
     }
     public void CloseServer()
     {
@@ -389,9 +392,9 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         {
             _sem.Release();
         }
-        _= OnCloseServer();
+        OnCloseServer();
     }
-    private async Task  OnCloseServer()
+    private void OnCloseServer()
     {
         try
         {
@@ -404,12 +407,30 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         _listener = null;
         try
         {
-            await _ctsServer!.CancelAsync();
+            _ctsServer!.Cancel();
         }
         catch
         {
             //忽略；
         }
+        try
+        {
+            _readTask!.Wait(5);
+        }
+        catch (Exception)
+        {
+            //忽略；
+        }
+        _readTask = null;
+        try
+        {
+            _acceptLoopTask!.Wait(5);
+        }
+        catch (Exception)
+        {
+            //忽略；
+        }
+        _acceptLoopTask = null;
         try
         {
             _ctsServer!.Dispose();
@@ -445,24 +466,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
         }
         _getBufferDataImplList.Clear();
-        try
-        {
-            await _readTask!;
-        }
-        catch (Exception)
-        {
-            //忽略；
-        }
-        _readTask = null;
-        try
-        {
-            await _acceptLoopTask!;
-        }
-        catch (Exception)
-        {
-            //忽略；
-        }
-        _acceptLoopTask = null;
         try
         {
             _semaphoreSlim?.Dispose();

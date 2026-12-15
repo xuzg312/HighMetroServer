@@ -289,13 +289,21 @@ public class TcpServerChatImpl : IChildCommunication
         }
         try
         {
+            _readTask?.Wait(5);
+        }
+        catch (Exception)
+        {
+            //忽略;
+        }
+        _readTask = null;
+        try
+        {
             _clientCts.Dispose();
         }
         catch
         {
             //忽略；
         }
-        _readTask = null;
         _dictionary.TryRemove(_key, out _);
         try
         {

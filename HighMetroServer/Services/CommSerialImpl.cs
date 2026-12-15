@@ -36,15 +36,17 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
     private Task? _parseBackgroundTask;
     private CancellationTokenSource? _parseCts;
     private SemaphoreSlim? _semaphoreSlim;
+    private readonly SemaphoreSlim _sem = new (1,1);
 
     public bool Open()
     {
-        if (_start)
-        {
-            return true;
-        }
+        _sem.Wait();
         try
         {
+            if (_start)
+            {
+                return true;
+            }
             //open the serial port;
             _serialPort.Open();
             _semaphoreSlim = new SemaphoreSlim(0);
@@ -61,7 +63,7 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
             }
             _parseCts = new CancellationTokenSource();
             //启动1个线程，进行数据包的拆分或合并；
-            _parseBackgroundTask = Task.Run(() => ParseDataLoop(_parseCts.Token), _parseCts.Token);
+            _parseBackgroundTask = ParseDataLoop(_parseCts.Token);
             ResetStatistics();
             _start = true;
             return true;
@@ -73,6 +75,10 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
             var currentTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             ParaSetupModules.RaiseAscDataProdEvent($"启动串口失败！{ex.Message}【{currentTime}】");
             return false;
+        }
+        finally
+        {
+            _sem.Release();
         }
     }
     private void OnSerialDataReceived(object sender, SerialDataReceivedEventArgs e)
@@ -331,55 +337,73 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
     }
     private void ClearResource()
     {
-        _serialPort.DataReceived -= OnSerialDataReceived;
+        _sem.Wait();
         try
         {
-            _parseCts?.Cancel();;
+            if (!_start)
+                return;
+            _serialPort.DataReceived -= OnSerialDataReceived;
+            try
+            {
+                _parseCts?.Cancel();
+            }
+            catch
+            {
+                //忽略；
+            }
+            try
+            {
+                _parseBackgroundTask?.Wait(5);
+            }
+            catch
+            {
+                //忽略；
+            }
+            _parseBackgroundTask = null;
+            try
+            {
+                _parseCts?.Dispose();
+            }
+            catch
+            {
+                //忽略；
+            }
+            _parseCts = null;
+            try
+            {
+                _serialPort.Close();
+            }
+            catch (Exception)
+            {
+                //忽略异常；
+            }
+            try
+            {
+                _serialPort.Dispose();
+            }
+            catch (Exception)
+            {
+                //忽略异常；
+            }
+            foreach (var item in _getBufferDataImplList)
+            {
+                item.DisConnect();
+            }
+            _getBufferDataImplList.Clear();
+            try
+            {
+                _semaphoreSlim?.Dispose();
+            }
+            catch (Exception)
+            {
+                //忽略异常；
+            }
+            _semaphoreSlim = null;
+            _start = false;
         }
-        catch
+        finally
         {
-            //忽略；
+            _sem.Release();
         }
-        try
-        {
-            _parseCts?.Dispose();
-        }
-        catch
-        {
-            //忽略；
-        }
-        _parseBackgroundTask = null;
-        _parseCts = null;
-        try
-        {
-            _serialPort.Close();
-        }
-        catch (Exception)
-        {
-            //忽略异常；
-        }
-        try
-        {
-            _serialPort.Dispose();
-        }
-        catch (Exception)
-        {
-            //忽略异常；
-        }
-        foreach (var item in _getBufferDataImplList)
-        {
-            item.DisConnect();
-        }
-        _getBufferDataImplList.Clear();
-        try
-        {
-            _semaphoreSlim?.Dispose();
-        }
-        catch (Exception)
-        {
-            //忽略异常；
-        }
-        _semaphoreSlim = null;
-        _start = false;
     }
 }

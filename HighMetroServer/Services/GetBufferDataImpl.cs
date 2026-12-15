@@ -20,7 +20,7 @@ public class GetBufferDataImpl : IGetBufferData
     {
         _iDataBufferPool = dataBufferPool;
         _cts = new CancellationTokenSource();
-        _workerTask = Task.Run(() => ConsumeAsync(_cts.Token));
+        _workerTask = ConsumeAsync(_cts.Token);
     }
     #endregion
     #region 获取数据池中数据；
@@ -82,7 +82,15 @@ public class GetBufferDataImpl : IGetBufferData
         {
             //忽略;
         }
-        _iDataBufferPool.Complete(); 
+        _iDataBufferPool.Complete();
+        try
+        {
+            _workerTask?.Wait(5);
+        }
+        catch (Exception)
+        {
+            //忽略;
+        }
         _workerTask = null;
         try
         {

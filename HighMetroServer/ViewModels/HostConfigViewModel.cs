@@ -58,7 +58,7 @@ public partial class HostConfigViewModel : ObservableObject,
         WeakReferenceMessenger.Default.Register<AppCleanupMessage>(this);
         WeakReferenceMessenger.Default.Register<TcpMessage>(this);
         _ctsHeart = new CancellationTokenSource();
-        _heartTask = Task.Run(() => HeartLoop(_ctsHeart.Token), _ctsHeart.Token);
+        _heartTask = HeartLoop(_ctsHeart.Token);
     }
     private async Task HeartLoop(CancellationToken token)
     {

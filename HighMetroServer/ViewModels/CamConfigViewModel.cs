@@ -66,8 +66,8 @@ public partial class CamConfigViewModel : ObservableObject,
         WeakReferenceMessenger.Default.Register<AppCleanupMessage>(this);
         WeakReferenceMessenger.Default.Register<CamMessage>(this);
         _ctsHeart = new CancellationTokenSource();
-        _heartTask = Task.Run(() => HeartLoop(_ctsHeart.Token), _ctsHeart.Token);
-        _personTask = Task.Run(() => PersonLoop(_ctsHeart.Token), _ctsHeart.Token);
+        _heartTask = HeartLoop(_ctsHeart.Token);
+        _personTask = PersonLoop(_ctsHeart.Token);
     }
     //布防回调；
     private void OnCallBackForPerson(
