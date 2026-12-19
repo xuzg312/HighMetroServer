@@ -6,14 +6,17 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Messaging;
 using HighMetroServer.BaseModel;
 using HighMetroServer.ClassLib;
 using HighMetroServer.Event;
+using HighMetroServer.Message;
 using HighMetroServer.Models;
+using HighMetroServer.Services;
 
 namespace HighMetroServer.ViewModels;
 
-public partial class MainPageViewModel : ViewModelBase
+public partial class MainPageViewModel : ViewModelBase,IRecipient<AppCleanupMessage>
 {
     [ObservableProperty]
     public partial HostOptions HostConfig { get; set; }
@@ -37,6 +40,8 @@ public partial class MainPageViewModel : ViewModelBase
     private readonly StringBuilder _stringBuilder = new ();
     private readonly List<string> _logSnapshot = new(); 
     private int _pendingUpdate;
+    private readonly LogWriter _logWriter;
+
     public MainPageViewModel()
     {
         ParaSetupModules.AscDataProdEvent += OnShowAscDataProdEvent;
@@ -57,6 +62,8 @@ public partial class MainPageViewModel : ViewModelBase
             MessAge = $"重启Server：【{currDateTime}】",
             Key = "RestartServer",
         };
+        _logWriter = new LogWriter();
+        WeakReferenceMessenger.Default.Register(this);
         ParaSetupModules.RaiseLogDataProdEvent(logBean);
     }
     public void InitSerialPorts()
@@ -97,10 +104,10 @@ public partial class MainPageViewModel : ViewModelBase
         {
             return;
         }
-
         var message = stringEventArgs.Message;
         _log4Queue.Enqueue(message);
         _ = OnShowAscDataProdEventAsync();
+        _logWriter.Enqueue(message,"asc");
     }
     private async Task OnShowAscDataProdEventAsync()
     {
@@ -127,6 +134,10 @@ public partial class MainPageViewModel : ViewModelBase
                 AscMessageText = _stringBuilder.ToString();
             }, DispatcherPriority.Normal);
         }
+        catch
+        {
+            //忽略;
+        }
         finally
         {
             Interlocked.Exchange(ref _pendingUpdate, 0);
@@ -149,7 +160,9 @@ public partial class MainPageViewModel : ViewModelBase
         var message = parseMessage.ParseHexMessage(socketDataBlock);
         // 将更新操作提交到 UI 线程队列
         await Dispatcher.UIThread.InvokeAsync(() => { HexMessageText = message; });
+        _logWriter.Enqueue(message,"hex");
     }
+
     private void OnSaveLogDataProdEvent(object? obj, EventArgs arg)
     {
         if (arg is not LogEventArgs logEventArgs)
@@ -157,10 +170,13 @@ public partial class MainPageViewModel : ViewModelBase
             return;
         }
         var message = logEventArgs.Message;
-        _ = SaveLogData(message);
+        _logWriter.Enqueue(message.MessAge!, message.Key!);
     }
-    private async Task SaveLogData(LogBean logBean)
+
+    public void Receive(AppCleanupMessage message)
     {
-        await LogUntil.WriteAscAsync(logBean.MessAge!,logBean.Key!);
+        _logWriter.Stop();
+        WeakReferenceMessenger.Default.Unregister<AppCleanupMessage>(this);
+        Console.WriteLine("释放资源：MainPageViewModel");
     }
 }
