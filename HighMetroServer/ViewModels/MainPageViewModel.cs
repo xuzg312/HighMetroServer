@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,6 +35,7 @@ public partial class MainPageViewModel : ViewModelBase
 
     private readonly ConcurrentQueue<string> _log4Queue = [];
     private readonly StringBuilder _stringBuilder = new ();
+    private readonly List<string> _logSnapshot = new(); 
     private int _pendingUpdate;
     public MainPageViewModel()
     {
@@ -112,23 +114,23 @@ public partial class MainPageViewModel : ViewModelBase
         {
             return; // 已有更新等待，跳过本次
         }
-        Dispatcher.UIThread.Post(() =>
-        {
-            try
-            {
-                _stringBuilder.Clear();
-                foreach (var line in _log4Queue)
-                {
-                    _stringBuilder.AppendLine(line);
-                }
 
-                AscMessageText = _stringBuilder.ToString();
-            }
-            finally
+        try
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                Interlocked.Exchange(ref _pendingUpdate, 0);
-            }
-        }, DispatcherPriority.Normal);
+                _logSnapshot.Clear();
+                _stringBuilder.Clear();
+                foreach (var line in _log4Queue) _logSnapshot.Add(line);
+                for (var i = _logSnapshot.Count - 1; i >= 0; i--)
+                    _stringBuilder.AppendLine(_logSnapshot[i]);
+                AscMessageText = _stringBuilder.ToString();
+            }, DispatcherPriority.Normal);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _pendingUpdate, 0);
+        }
     }
     //十六进制消息显示；
     private void OnShowHexDataProdEvent(object? obj, EventArgs arg)
@@ -146,7 +148,7 @@ public partial class MainPageViewModel : ViewModelBase
         var parseMessage = new ParseMessage();
         var message = parseMessage.ParseHexMessage(socketDataBlock);
         // 将更新操作提交到 UI 线程队列
-        Dispatcher.UIThread.Post(() => { HexMessageText = message; });
+        await Dispatcher.UIThread.InvokeAsync(() => { HexMessageText = message; });
     }
     private void OnSaveLogDataProdEvent(object? obj, EventArgs arg)
     {
