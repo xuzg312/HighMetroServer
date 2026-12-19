@@ -56,10 +56,9 @@ public partial class MainPageViewModel : ViewModelBase,IRecipient<AppCleanupMess
             ParaSetupModules.CamInfo!.Ip, 
             ParaSetupModules.CamInfo.Port, 
             ParaSetupModules.CamInfo.UserName);
-        var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         var logBean = new LogBean()
         {
-            MessAge = $"重启Server：【{currDateTime}】",
+            MessAge = "重启Server",
             Key = "RestartServer",
         };
         _logWriter = new LogWriter();
