@@ -50,6 +50,10 @@ private readonly Channel<(string msg, string type)> _logChannel;
         var logDirectory = SystemInfo.LogErrorDir;
         try
         {
+            var dateFolder = DateTime.Now.ToString("yyyy");
+            logDirectory = Path.Combine(logDirectory, dateFolder);
+            if (!Directory.Exists(logDirectory))
+                Directory.CreateDirectory(logDirectory);
             // 获取当前日期并生成文件名，例如：2026-10-03.log
             var fileName = $"{DateTime.Now:yyyy-MM-dd}-{extend}.log";
             var filePath = Path.Combine(logDirectory, fileName);
