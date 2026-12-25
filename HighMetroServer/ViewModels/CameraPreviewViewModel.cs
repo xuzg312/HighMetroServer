@@ -194,7 +194,7 @@ public partial class CameraPreviewViewModel : ObservableRecipient,IRecipient<App
                 }
             }
             PreviewSource = useSource;
-        }, DispatcherPriority.Background);
+        }, DispatcherPriority.Render);
     }
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private async Task Open()

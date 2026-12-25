@@ -216,7 +216,7 @@ public partial class PlayVideoViewModel : ObservableObject
                 }
             }
             PreviewSource = useSource;
-        }, DispatcherPriority.Background);
+        }, DispatcherPriority.Render);
     }
     private void OnFileEndCallBack(int nPort, IntPtr pUser)
     {
