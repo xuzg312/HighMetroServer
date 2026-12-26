@@ -47,7 +47,7 @@ public partial class PlayVideoViewModel : ObservableObject
         _camRemoteLinkImpl = new CamRemoteLinkImpl();
         _frameSignal = new SemaphoreSlim(0);
         _cts = new CancellationTokenSource();
-        _= Task.Run(() => SafeHandleLoop(_cts.Token), _cts.Token);
+        _= SafeHandleLoop(_cts.Token);
     }
     public async Task LoadVideo(string filePath)
     {

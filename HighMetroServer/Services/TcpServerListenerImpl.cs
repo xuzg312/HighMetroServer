@@ -22,8 +22,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
     private bool _start;
     private CancellationTokenSource? _ctsServer;
     private Task? _acceptLoopTask;
-    private Task? _readTask;
-    private SemaphoreSlim? _semaphoreSlim;
     private readonly SemaphoreSlim _sem = new (1,1);
     #endregion
     
@@ -42,19 +40,16 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                 _ctsServer = new CancellationTokenSource();
                 _listener = new TcpListener(IPAddress.Any, hostInfo.Port);
                 _listener.Start();
-                _semaphoreSlim = new SemaphoreSlim(0);
                 //接收生产者串口数据；
                 _iDataBufferPool = new DataBufferPoolImpl();
                 //数据消费者
                 _getBufferDataImplList.Clear();
                 for (var i = 0; i < threadCount; i++)
                 {
-                    _getBufferDataImplList.Add(new GetBufferDataImpl(_iDataBufferPool, PublicConst.TcpMessage));
+                    _getBufferDataImplList.Add(new GetBufferDataImpl(_iDataBufferPool));
                 }
                 // 后台循环接受客户端
                 _acceptLoopTask = AcceptClientLoop(_ctsServer.Token);
-                //启动1个线程，进行数据包的拆分或合并；
-                _readTask = ParseClientDataLoop(_ctsServer.Token);
                 _start = true;
                 return true;
             }
@@ -140,8 +135,7 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
             var key = $"{endPoint.Address}:{endPoint.Port}:{hostInfo.Bh}";
             var pool = _iDataBufferPool;
-            var sem = _semaphoreSlim;
-            if (pool is null || sem is null)
+            if (pool is null)
             {
                 try
                 {
@@ -162,8 +156,7 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                     pool,
                     _dictionary,
                     key,
-                    token,
-                    sem);
+                    token);
             }
             catch (Exception ex)
             {
@@ -190,57 +183,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
                 {
                     //忽略；
                 }
-            }
-        }
-    }
-    #endregion
-    private async Task ParseClientDataLoop(CancellationToken token)
-    {
-        try
-        {
-            await ParseData(token);
-        }
-        catch (Exception ex)
-        {
-            var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-            ParaSetupModules.RaiseAscDataProdEvent($"TCP解析循环顶层异常：{ex.Message}【{currDateTime}】");
-        }
-    }
-    #region 解析tcp数据；
-    private async Task ParseData(CancellationToken token)
-    {
-        while (!token.IsCancellationRequested)
-        {
-            await _semaphoreSlim!.WaitAsync(token);
-            var childList = _dictionary.Values.ToList();
-            var parseCount = 0;
-            foreach (var child in childList)
-            {
-                if (token.IsCancellationRequested)
-                    break;
-                try
-                {
-                    if (!child.IsStart())
-                        continue;
-                    var hasProcessData = child.ParseDatas();
-                    if (hasProcessData)
-                    {
-                        parseCount++;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    if (token.IsCancellationRequested)
-                        break;
-                    var currentTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                    ParaSetupModules.RaiseAscDataProdEvent($"解析客户端数据异常：{ex.Message}【{currentTime}】");
-                }
-            }
-            for (var i = 1; i < parseCount; i++)
-            {
-                var acquired = await _semaphoreSlim.WaitAsync(0,token); 
-                if (!acquired)
-                    break;
             }
         }
     }
@@ -415,15 +357,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
         }
         try
         {
-            _readTask!.Wait(5);
-        }
-        catch (Exception)
-        {
-            //忽略；
-        }
-        _readTask = null;
-        try
-        {
             _acceptLoopTask!.Wait(5);
         }
         catch (Exception)
@@ -466,15 +399,6 @@ public class TcpServerListenerImpl(HostInfo hostInfo, int threadCount)
             }
         }
         _getBufferDataImplList.Clear();
-        try
-        {
-            _semaphoreSlim?.Dispose();
-        }
-        catch (Exception)
-        {
-            //忽略异常；
-        }
-        _semaphoreSlim = null;
     }
     #endregion
 }

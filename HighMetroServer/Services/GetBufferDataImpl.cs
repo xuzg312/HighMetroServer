@@ -16,13 +16,14 @@ public class GetBufferDataImpl : IGetBufferData
     #endregion
 
     #region 构造函数；
-    public GetBufferDataImpl(IDataBufferPool dataBufferPool, byte messageType)
+    public GetBufferDataImpl(IDataBufferPool dataBufferPool)
     {
         _iDataBufferPool = dataBufferPool;
         _cts = new CancellationTokenSource();
         _workerTask = ConsumeAsync(_cts.Token);
     }
     #endregion
+    
     #region 获取数据池中数据；
     private async Task  ConsumeAsync(CancellationToken token)
     {
@@ -56,12 +57,10 @@ public class GetBufferDataImpl : IGetBufferData
                     ParaSetupModules.RaiseAscDataProdEvent($"单条消息处理异常：{ex.Message}【{now}】");
                 }
             }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
             catch (Exception ex)
             {
+                if(token.IsCancellationRequested)
+                    break;
                 var currDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 ParaSetupModules.RaiseAscDataProdEvent($"消息池中监听消息异常：{ex.Message}【{currDateTime}】");
             }

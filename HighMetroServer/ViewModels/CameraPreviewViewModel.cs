@@ -89,7 +89,7 @@ public partial class CameraPreviewViewModel : ObservableRecipient,IRecipient<App
         _decodeCallback = OnDecodedFrameCallback;
         _frameSignal = new SemaphoreSlim(0);
         _cts = new CancellationTokenSource();
-        _showUiTask = Task.Run(() => SafeHandleLoop(_cts.Token), _cts.Token);
+        _showUiTask = SafeHandleLoop(_cts.Token);
         WeakReferenceMessenger.Default.Register(this);
     }
     private async Task SafeHandleLoop(CancellationToken token)

@@ -59,7 +59,7 @@ public class CommSerialImpl(int threadCount, SerialCommInfo serialCommInfo)
             _getBufferDataImplList.Clear();
             for (var i = 0; i < threadCount; i++)
             {
-                _getBufferDataImplList.Add(new GetBufferDataImpl(_iDataBufferPool,PublicConst.CommMessage));
+                _getBufferDataImplList.Add(new GetBufferDataImpl(_iDataBufferPool));
             }
             _parseCts = new CancellationTokenSource();
             //启动1个线程，进行数据包的拆分或合并；

@@ -1,29 +1,32 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using HighMetroServer.BaseModel;
+using HighMetroServer.Models;
 
 namespace HighMetroServer.Services;
 
 public class DataBufferPoolImpl : IDataBufferPool
 {
     #region 私有数据；
-    private readonly Channel<SocketDataBlock> _channel;
+    private readonly Channel<SocketDataBlock> _channel=
+        Channel.CreateBounded<SocketDataBlock>(
+        new BoundedChannelOptions(PublicConst.DataBufferPoolMaxLength)
+        {
+            SingleReader = true,                          // 单消费者 → 保序
+            SingleWriter = false,                         // 多接收线程可入队
+            FullMode = BoundedChannelFullMode.DropWrite  
+        });
     #endregion
-    public DataBufferPoolImpl()
-    {
-        _channel = Channel.CreateBounded<SocketDataBlock>(
-            new BoundedChannelOptions(PublicConst.DataBufferPoolMaxLength)
-            {
-                SingleReader = true,                          // 单消费者 → 保序
-                SingleWriter = false,                         // 多接收线程可入队
-                FullMode = BoundedChannelFullMode.DropOldest  // 满了丢最旧，保证生产者不阻塞
-            });
-    }
+
     #region 数据进入队列；
     public void DataEnqueue(SocketDataBlock sockData)
     {
-        _channel.Writer.TryWrite(sockData);
+        if (!_channel.Writer.TryWrite(sockData))
+        {
+            ParaSetupModules.RaiseAscDataProdEvent($"数据缓冲区发生堆积（DataEnqueue）,discard");
+        }
     }
     #endregion
 
@@ -34,12 +37,14 @@ public class DataBufferPoolImpl : IDataBufferPool
         {
             return await _channel.Reader.ReadAsync(token);
         }
-        catch (ChannelClosedException)
+        catch (Exception ex)
         {
+            ParaSetupModules.RaiseAscDataProdEvent($"消费数据异常：DataDequeueAsync:{ex.Message}");
             return null;
         }
     }
     #endregion
+    
     #region 关闭队列；
     public void Complete()
     {
